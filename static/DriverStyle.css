@@ -1,0 +1,98 @@
+body{
+    background-color: #1d2432;
+    color: whitesmoke;
+    font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
+
+}
+
+.navbar{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: black;
+    padding: 15px 40px;
+    min-height: 55px;
+}
+
+.logo img{
+    width: 65px;
+    height: 30px;
+    background-color: transparent;
+}
+
+.page-header{
+    text-align: center;
+    margin: 30px 0;
+}
+
+.page-header h1{
+    margin-bottom: 10px;
+}
+
+.page-header p{
+    color: #c0c0c0;
+    letter-spacing: 2px;
+}
+
+.title-line{
+    width: 120px;
+    height: 2px;
+    background:  rgba(255,0,0,0.4);
+    margin: 15px auto;
+}
+
+nav{
+    display: flex;
+    gap: 40px;
+}
+
+nav a{
+    text-decoration: none;
+    color: white;
+    font-size: 18px;
+    font-weight: 600;
+    position: relative;
+}
+
+nav a:after{
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -5px;
+    width: 0;
+    height: 3px;
+    background-color: red;
+    transition: width 0.3s ease;
+}
+
+nav a :hover{
+    color: red;
+}
+
+
+.container{
+    background: #111827;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 90%;
+    max-width: 1000px;
+    margin: 20px auto;
+    padding: 20px;
+    border-radius: 15px;
+    transition: 0.3s;
+    border-left: 5px solid red;
+}
+
+.container:hover{
+    transform: translateY(-5px);
+}
+
+.driver-info{
+    flex: 1;
+    margin-left: 20px;
+}
+
+.driver-stats{
+    text-align: right;
+}

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>project f1 home page</title>
+    <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Changa+One:ital@0;1&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="navbar">
+        <div class="logo">
+            <img src="{{url_for('static',filename='logo.png')}}" alt="logo">
+        </div>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/Drivers">Drivers</a>
+            <a href="/Teams">Teams</a>
+            <a href="/Sechedule">Sechedule</a>
+        </nav>
+    </div>
+    <div class="hero-card">
+        <div class="hero-content">
+            <h4 class="race-label">NEXT RACE</h4>
+            <h1>{{race_name}}  2026</h1>
+            <p>{{location}}, {{country}}</p>
+            <h2 id="countdown"></h2>
+        <button>view details</button>
+        </div>
+        <div class="hero-image">
+            <img src="{{url_for('static',filename='austria.jpg')}}" alt="Barcelona" class="race-img">
+        </div>
+    </div>
+    <section class="driver-section">
+        <h2>Championship Podium</h2>
+        <div class="driver-grid">
+            {% for driver in podium %}
+            <div class="driver-card">
+                <h3>P{{driver.position}}</h3>
+                <h2>{{driver.Driver.givenName}} {{driver.Driver.familyName}}</h2>
+                <p>Team: {{driver.Constructors[0].name}}</p>
+                <p>Points: {{driver.points}}</p>
+            </div>
+            {% endfor %}
+                
+        </div>
+    </section>
+
+    <h2>Last Race Podium {{last_race_name}}</h2>
+    {% if last_podium %}
+    <div class="podium-container">
+        {% for driver in last_podium %}
+        <div class="podium-card">
+            <h3>P{{loop.index}}</h3>
+            <h2>{{driver.name}}</h2>
+            <p>Team: {{driver.team}}</p>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="fallback-message">The last are currently unavailable</p>
+    {% endif %}
+<script>
+    const raceDate = new Date("{{ race_date }}").getTime();
+
+    function updateCountdown() {
+            const now = new Date().getTime();
+            const distance = raceDate - now;
+            const days = Math.floor(distance / (1000*60*60*24));
+            const hours = Math.floor((distance % (1000*60*60*24)) / (1000*60*60));
+            const minutes = Math.floor((distance % (1000*60*60)) / (1000*60));
+            const seconds = Math.floor((distance % (1000*60)) / 1000);
+            document.getElementById("countdown").innerHTML =`${days}d ${hours}h ${minutes}m ${seconds}s`;
+    }
+
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+    </script>
+</body>
+</html>
