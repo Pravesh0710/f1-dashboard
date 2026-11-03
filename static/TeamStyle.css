@@ -1,0 +1,128 @@
+body{
+    background-color: #1d2432;
+    color: whitesmoke;
+    font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
+
+}
+
+.navbar{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: black;
+    padding: 15px 40px;
+    min-height: 55px;
+}
+
+.logo img{
+    width: 65px;
+    height: 30px;
+    background-color: transparent;
+}
+
+.page-header{
+    text-align: center;
+    margin: 30px 0;
+}
+
+.page-header h1{
+    margin-bottom: 10px;
+}
+
+.page-header p{
+    color: #c0c0c0;
+    letter-spacing: 2px;
+}
+
+.title-line{
+    width: 120px;
+    height: 2px;
+    background:  rgba(255,0,0,0.4);
+    margin: 15px auto;
+}
+
+nav{
+    display: flex;
+    gap: 40px;
+}
+
+nav a{
+    text-decoration: none;
+    color: white;
+    font-size: 18px;
+    font-weight: 600;
+    position: relative;
+}
+
+nav a:after{
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -5px;
+    width: 0;
+    height: 3px;
+    background-color: red;
+    transition: width 0.3s ease;
+}
+
+nav a :hover{
+    color: red;
+}
+
+
+.Team-Container{
+    display: flex;
+    flex-wrap: wrap;
+    padding: 30px;
+    
+}
+
+.TeamCard{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #111827;
+    border-radius: 18px;
+    padding: 25px;
+    margin: 20px auto;
+    width: 1000px;
+    border-left: 5px solid red;
+    transition: 0.3s;
+    gap: 40px;
+}
+
+.TeamCard:hover{
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(255,0,0,0.3);
+}
+
+.car-img{
+    width: 300px;
+    height: 180px;
+    object-fit: contain;
+}
+
+.team-info{
+    flex: 1;
+    text-align: center;
+}
+
+.Teamlogo img{
+    width: 70px;
+    margin-bottom: 10px;
+    border-radius: 70px;
+}
+
+.stats{
+    text-align: right;
+}
+
+.stats h2{
+    color: red;
+    font-size: 35px;
+    margin-bottom: 10px;
+}
+
+.stats p{
+    margin: 5px 0;
+}

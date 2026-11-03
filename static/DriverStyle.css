@@ -86,6 +86,22 @@ nav a :hover{
 
 .container:hover{
     transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(255,0,0,0.3);
+}
+
+.driver-image{
+    height: 180px;
+    width: 180px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.driver-image img{
+    height: 450px;
+    width: auto;
+    transform: translateY(150px);
 }
 
 .driver-info{

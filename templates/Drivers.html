@@ -16,7 +16,7 @@
             <a href="/">Home</a>
             <a href="/Drivers">Drivers</a>
             <a href="/Teams">Teams</a>
-            <a href="/Sechedule">Sechedule</a>
+            <a href="/Schedule">Schedule</a>
         </nav>
     </div>
     <div class="page-header">
@@ -26,11 +26,14 @@
     </div>
     {% for d in drivers %}
     <div class="container">
+        <div class="driver-image">
+            <img src="{{url_for('static',filename='drivers/'+d.Driver.givenName.split()[0]+'.avif')}}" loading="lazy">
+        </div>
         <div class="driver-info">
             <h2>{{d.Driver.givenName}}  {{d.Driver.familyName}}</h2>
             <p>{{d.Constructors[0].name}}</p>
             <p>{{d.Driver.nationality}}</p>
-        </div>
+        </div>    
         <div class="driver-stats">
             <h3>P{{d.position}}</h3>
             <h3>{{d.points}} pts</h3>
