@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Race Schedule - F1 Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='ScheduleStyle.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Changa+One:ital@0;1&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="navbar">
+        <div class="logo">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="logo">
+        </div>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/Drivers">Drivers</a>
+            <a href="/Teams">Teams</a>
+            <a href="/Schedule" class="active">Schedule</a>
+        </nav>
+    </div>
+
+    <div class="page-header">
+        <h1>2026 F1 Race Schedule</h1>
+        <p>2026 FIA Formula 1 World Championship Calendar</p>
+        <div class="title-line"></div>
+    </div>
+
+    <div class="schedule-container">
+        {% for race in races %}
+        <div class="schedule-card {% if race.is_next %}next-race{% elif race.is_past %}past-race{% endif %}">
+            <div class="round-badge">{{ race.round }}</div>
+            <div class="race-details">
+                <h2>{{ race.name }}</h2>
+                <p class="race-location">{{ race.location }}, {{ race.country }}</p>
+            </div>
+            <div class="race-meta">
+                <span class="race-date">{{ race.date }}</span>
+                {% if race.is_next %}
+                <span class="badge badge-next">Next Race</span>
+                {% elif race.is_past %}
+                <span class="badge badge-completed">Completed</span>
+                {% else %}
+                <span class="badge badge-upcoming">Upcoming</span>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <p class="fallback-message" style="text-align: center; margin-top: 40px; color: #9ca3af;">Race schedule is currently unavailable.</p>
+        {% endfor %}
+    </div>
+</body>
+</html>

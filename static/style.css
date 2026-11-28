@@ -55,8 +55,13 @@ nav a:after{
     transition: width 0.3s ease;
 }
 
-nav a ::after:hover{
-    color: red;
+nav a:hover{
+    color: #ff3333;
+}
+
+nav a:hover:after,
+nav a.active:after{
+    width: 100%;
 }
 
 .hero-card{

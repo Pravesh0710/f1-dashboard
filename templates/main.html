@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>project f1 home page</title>
-    <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
+    <title>F1 Dashboard - Home</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Changa+One:ital@0;1&display=swap" rel="stylesheet">
@@ -12,71 +12,91 @@
 <body>
     <div class="navbar">
         <div class="logo">
-            <img src="{{url_for('static',filename='logo.png')}}" alt="logo" loading="lazy">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="logo" loading="lazy">
         </div>
         <nav>
-            <a href="/">Home</a>
+            <a href="/" class="active">Home</a>
             <a href="/Drivers">Drivers</a>
             <a href="/Teams">Teams</a>
             <a href="/Schedule">Schedule</a>
         </nav>
     </div>
+
     <div class="hero-card">
         <div class="hero-content">
             <h4 class="race-label">NEXT RACE</h4>
-            <h1>{{race_name}}  2026</h1>
-            <p>{{location}}, {{country}}</p>
+            <h1>{{ race_name }} 2026</h1>
+            <p>{{ location }}, {{ country }}</p>
             <h2 id="countdown"></h2>
-        <button>view details</button>
+            <a href="/Schedule" style="text-decoration: none;">
+                <button type="button">View Schedule</button>
+            </a>
         </div>
         <div class="hero-image">
-            <img src="{{url_for('static',filename='Location/Belgain.webp')}}" alt="Belgian" class="race-img" loading="lazy">
+            <img src="{{ url_for('static', filename='Location/Belgain.webp') }}" alt="Track preview" class="race-img" loading="lazy">
         </div>
     </div>
+
     <section class="driver-section">
         <h2>Championship Podium</h2>
         <div class="driver-grid">
             {% for driver in podium %}
             <div class="driver-card">
-                <h3>P{{driver.position}}</h3>
-                <h2>{{driver.Driver.givenName}} {{driver.Driver.familyName}}</h2>
-                <p>Team: {{driver.Constructors[0].name}}</p>
-                <p>Points: {{driver.points}}</p>
+                <h3>P{{ driver.position }}</h3>
+                <h2>{{ driver.Driver.givenName }} {{ driver.Driver.familyName }}</h2>
+                <p>Team: {{ driver.Constructors[0].name if driver.Constructors else 'N/A' }}</p>
+                <p>Points: {{ driver.points }}</p>
             </div>
+            {% else %}
+            <p class="fallback-message">Championship standings are currently updating.</p>
             {% endfor %}
-                
         </div>
     </section>
 
-    <h2>Last Race Podium {{last_race_name}}</h2>
+    <h2>Last Race Podium{% if last_race_name and last_race_name != 'N/A' %} - {{ last_race_name }}{% endif %}</h2>
     {% if last_podium %}
     <div class="podium-container">
         {% for driver in last_podium %}
         <div class="podium-card">
-            <h3>P{{loop.index}}</h3>
-            <h2>{{driver.name}}</h2>
-            <p>Team: {{driver.team}}</p>
+            <h3>P{{ loop.index }}</h3>
+            <h2>{{ driver.name }}</h2>
+            <p>Team: {{ driver.team }}</p>
         </div>
         {% endfor %}
     </div>
     {% else %}
-    <p class="fallback-message">The last are currently unavailable</p>
+    <p class="fallback-message">Last race podium results are currently unavailable.</p>
     {% endif %}
-<script>
-    const raceDate = new Date("{{ race_date }}").getTime();
 
-    function updateCountdown() {
+    <script>
+        const raceDate = new Date("{{ race_date }}").getTime();
+
+        function updateCountdown() {
+            const countdownEl = document.getElementById("countdown");
+            if (!countdownEl) return;
+
+            if (isNaN(raceDate)) {
+                countdownEl.innerHTML = "Date TBA";
+                return;
+            }
+
             const now = new Date().getTime();
             const distance = raceDate - now;
-            const days = Math.floor(distance / (1000*60*60*24));
-            const hours = Math.floor((distance % (1000*60*60*24)) / (1000*60*60));
-            const minutes = Math.floor((distance % (1000*60*60)) / (1000*60));
-            const seconds = Math.floor((distance % (1000*60)) / 1000);
-            document.getElementById("countdown").innerHTML =`${days}d ${hours}h ${minutes}m ${seconds}s`;
-    }
 
-    updateCountdown();
-    setInterval(updateCountdown, 1000);
+            if (distance < 0) {
+                countdownEl.innerHTML = "Race Weekend in Progress";
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+            countdownEl.innerHTML = `${days}d ${hours}h ${minutes}m ${seconds}s`;
+        }
+
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
     </script>
 </body>
 </html>

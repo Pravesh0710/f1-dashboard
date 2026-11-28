@@ -1,11 +1,11 @@
-from flask import Flask, render_template
-import fastf1
-import pandas as pd
-import requests
-from flask_caching import Cache
 import os
+import requests
+import pandas as pd
+import fastf1
+from flask import Flask, render_template
+from flask_caching import Cache
 
-
+from fallback_data import FALLBACK_DRIVERS, FALLBACK_CONSTRUCTORS
 
 app = Flask(__name__)
 
@@ -16,84 +16,128 @@ cache = Cache(app, config={
     'CACHE_DEFAULT_TIMEOUT': 300
 })
 
-# Automatically create the cache folder if it does not exist
+# Automatically create the fastf1 cache folder if it does not exist
 cache_dir = 'fastf1_cache'
 if not os.path.exists(cache_dir):
     os.makedirs(cache_dir)
 
-fastf1.Cache.enable_cache(cache_dir)
-# Enable FastF1 disk cache in a directory named 'fastf1_cache'
-fastf1.Cache.enable_cache('fastf1_cache')
+try:
+    fastf1.Cache.enable_cache(cache_dir)
+except Exception as e:
+    print(f"FastF1 cache initialization: {e}")
+
+_cached_last_race_podium = None
 
 
 def get_podium():
-    """Fetch top 3 driver standings with network timeout protection."""
+    """Fetch top 3 driver standings with network timeout protection and local fallback."""
     try:
         url = "https://api.jolpi.ca/ergast/f1/current/driverStandings.json"
-        response = requests.get(url, timeout=5)
+        response = requests.get(url, timeout=4)
         response.raise_for_status()
         data = response.json()
-        return data["MRData"]["StandingsTable"]["StandingsLists"][0]["DriverStandings"][:3]
+        standings = data.get("MRData", {}).get("StandingsTable", {}).get("StandingsLists", [])
+        if standings and "DriverStandings" in standings[0]:
+            return standings[0]["DriverStandings"][:3]
     except Exception as e:
-        print(f"Error fetching podium standings: {e}")
-        return []
+        print(f"Live podium standings fetch unavailable ({e}); using fallback data.")
+    return FALLBACK_DRIVERS[:3]
 
 
 def get_next_race():
-    """Retrieve details for the upcoming scheduled race."""
+    """Retrieve details for the upcoming scheduled championship race."""
     try:
         schedule = fastf1.get_event_schedule(2026)
         now = pd.Timestamp.now()
-        upcoming = schedule[schedule['EventDate'] > now]
+        # Look for upcoming races (excluding pre-season testing where RoundNumber == 0)
+        upcoming = schedule[(schedule['EventDate'] > now) & (schedule['RoundNumber'] > 0)]
 
         if upcoming.empty:
-            # Fallback to the last event if season has finished
-            next_race = schedule.iloc[-1]
+            # Fallback to the last championship event if season has finished
+            championship_races = schedule[schedule['RoundNumber'] > 0]
+            next_race = championship_races.iloc[-1] if not championship_races.empty else schedule.iloc[-1]
         else:
             next_race = upcoming.iloc[0]
 
+        event_date = next_race["EventDate"]
+        date_iso = event_date.isoformat() if hasattr(event_date, "isoformat") else str(event_date)
+
         return (
             next_race['EventName'],
-            next_race["EventDate"].isoformat(),
+            date_iso,
             next_race['Location'],
             next_race['Country']
         )
     except Exception as e:
         print(f"Error fetching schedule: {e}")
-        return ("TBD Race", "2026-01-01T00:00:00", "Unknown Location", "Unknown Country")
+        return ("Qatar Grand Prix", "2026-11-29T00:00:00", "Lusail", "Qatar")
 
 
 def get_last_race_podium():
     """Retrieve top 3 drivers from the most recently completed race without loading heavy telemetry."""
+    global _cached_last_race_podium
+    if _cached_last_race_podium is not None:
+        return _cached_last_race_podium
+
     try:
         schedule = fastf1.get_event_schedule(2026)
         now = pd.Timestamp.now()
-        past_races = schedule[schedule['EventDate'] < now]
+        past_races = schedule[(schedule['EventDate'] < now) & (schedule['RoundNumber'] > 0)]
 
         if past_races.empty:
             return None, "No Recent Race"
 
-        # Try up to the last 2 completed races in case data is pending for the latest
-        for i in range(1, min(3, len(past_races) + 1)):
+        # Check up to the last 10 completed races to find one with available results
+        for i in range(1, min(10, len(past_races) + 1)):
             last_race = past_races.iloc[-i]
+            event_name = last_race["EventName"]
             try:
-                race = fastf1.get_session(2026, last_race["EventName"], 'R')
-                # Load ONLY race results - skip telemetry and laps for maximum speed
-                race.load(laps=False, telemetry=False, weather=False)
-                
-                results = race.results.head(3)
-                if results.empty:
-                    continue
+                race = fastf1.get_session(2026, event_name, 'R')
+                # Load only basic results - skip heavy telemetry and laps for maximum speed
+                race.load(laps=False, telemetry=False, weather=False, messages=False)
 
-                podium = [{'name': driver["FullName"], 'team': driver['TeamName']} for _, driver in results.iterrows()]
-                return podium, last_race["EventName"]
+                results = race.results.head(3)
+                if results is not None and not results.empty:
+                    podium = [{'name': driver["FullName"], 'team': driver['TeamName']} for _, driver in results.iterrows()]
+                    _cached_last_race_podium = (podium, event_name)
+                    return _cached_last_race_podium
             except Exception as e:
-                print(f"Error loading race session for {last_race['EventName']}: {e}")
+                print(f"Info: Could not load results for {event_name}: {e}")
 
         return None, "N/A"
     except Exception as e:
         print(f"Error in get_last_race_podium: {e}")
         return None, "N/A"
+
+
+def get_driver():
+    """Fetch current driver standings with fallback support."""
+    try:
+        url = "https://api.jolpi.ca/ergast/f1/current/driverStandings.json"
+        response = requests.get(url, timeout=4)
+        response.raise_for_status()
+        data = response.json()
+        standings = data.get("MRData", {}).get("StandingsTable", {}).get("StandingsLists", [])
+        if standings and "DriverStandings" in standings[0]:
+            return standings[0]["DriverStandings"]
+    except Exception as e:
+        print(f"Live drivers fetch unavailable ({e}); using fallback data.")
+    return FALLBACK_DRIVERS
+
+
+def get_teams():
+    """Fetch current constructor standings with fallback support."""
+    try:
+        url = "https://api.jolpi.ca/ergast/f1/current/constructorStandings.json"
+        response = requests.get(url, timeout=4)
+        response.raise_for_status()
+        data = response.json()
+        standings = data.get("MRData", {}).get("StandingsTable", {}).get("StandingsLists", [])
+        if standings and "ConstructorStandings" in standings[0]:
+            return standings[0]["ConstructorStandings"]
+    except Exception as e:
+        print(f"Live teams fetch unavailable ({e}); using fallback data.")
+    return FALLBACK_CONSTRUCTORS
 
 
 @app.route("/")
@@ -102,7 +146,7 @@ def home():
     podium = get_podium()
     last_podium, last_race_name = get_last_race_podium()
     race_name, race_date, location, country = get_next_race()
-    
+
     return render_template(
         "main.html",
         race_name=race_name,
@@ -115,39 +159,16 @@ def home():
     )
 
 
-def get_driver():
-    try:
-        url = "https://api.jolpi.ca/ergast/f1/current/driverStandings.json"
-        response = requests.get(url, timeout=5)
-        response.raise_for_status()
-        data = response.json()
-        return data["MRData"]["StandingsTable"]["StandingsLists"][0]["DriverStandings"]
-    except Exception as e:
-        print(f"Error fetching drivers: {e}")
-        return []
-
-
 @app.route("/Drivers")
+@app.route("/drivers")
 @cache.cached(timeout=300)
 def Drivers():
     drivers = get_driver()
-    # Match the template filename case (Driver.html vs drivers.html based on your project files)
     return render_template("Drivers.html", drivers=drivers)
 
 
-def get_teams():
-    try:
-        url = "https://api.jolpi.ca/ergast/f1/current/constructorstandings.json"
-        response = requests.get(url, timeout=5)
-        response.raise_for_status()
-        data = response.json()
-        return data["MRData"]["StandingsTable"]["StandingsLists"][0]["ConstructorStandings"]
-    except Exception as e:
-        print(f"Error fetching teams: {e}")
-        return []
-
-
 @app.route("/Teams")
+@app.route("/teams")
 @cache.cached(timeout=300)
 def Teams():
     teams = get_teams()
@@ -155,16 +176,49 @@ def Teams():
 
 
 @app.route("/Schedule")
+@app.route("/schedule")
 @cache.cached(timeout=600)
 def Schedule():
-    """Added missing Schedule route referenced in navigation menus."""
+    """Display the full season race schedule."""
     try:
         schedule_df = fastf1.get_event_schedule(2026)
-        races = schedule_df[['RoundNumber', 'EventName', 'Location', 'Country', 'EventDate']].to_dict('records')
+        now = pd.Timestamp.now()
+        races = []
+        next_found = False
+
+        for _, row in schedule_df.iterrows():
+            round_num = row['RoundNumber']
+            name = row['EventName']
+            location = row['Location']
+            country = row['Country']
+            event_date = row['EventDate']
+
+            if round_num == 0:
+                round_str = "Testing"
+            else:
+                round_str = f"Round {round_num}"
+
+            is_past = event_date < now
+            is_next = False
+            if not is_past and round_num > 0 and not next_found:
+                is_next = True
+                next_found = True
+
+            date_str = event_date.strftime('%B %d, %Y') if pd.notnull(event_date) else 'TBA'
+
+            races.append({
+                'round': round_str,
+                'name': name,
+                'location': location,
+                'country': country,
+                'date': date_str,
+                'is_past': is_past,
+                'is_next': is_next
+            })
     except Exception as e:
         print(f"Error fetching schedule: {e}")
         races = []
-        
+
     return render_template("schedule.html", races=races)
 
 

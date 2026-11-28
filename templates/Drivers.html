@@ -1,44 +1,50 @@
 <!DOCTYPE html>
-<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Driver page</title>
-    <link rel="stylesheet" href="{{url_for('static',filename='DriverStyle.css')}}">
+    <title>Driver Standings - F1 Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='DriverStyle.css') }}">
 </head>
 <body>
     <div class="navbar">
         <div class="logo">
-            <img src="{{url_for('static',filename='logo.png')}}" alt="logo">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="logo">
         </div>
         <nav>
             <a href="/">Home</a>
-            <a href="/Drivers">Drivers</a>
+            <a href="/Drivers" class="active">Drivers</a>
             <a href="/Teams">Teams</a>
             <a href="/Schedule">Schedule</a>
         </nav>
     </div>
+
     <div class="page-header">
-        <h1> F1 Driver Ranking</h1>
-        <p>2026 FIA Formula 1 World Championship </p>
+        <h1>F1 Driver Standings</h1>
+        <p>2026 FIA Formula 1 World Championship</p>
         <div class="title-line"></div>
     </div>
+
     {% for d in drivers %}
     <div class="container">
         <div class="driver-image">
-            <img src="{{url_for('static',filename='drivers/'+d.Driver.givenName.split()[0]+'.avif')}}" loading="lazy">
+            <img src="{{ url_for('static', filename='drivers/' + d.Driver.givenName.split()[0] + '.avif') }}"
+                 alt="{{ d.Driver.givenName }} {{ d.Driver.familyName }}"
+                 loading="lazy"
+                 onerror="this.onerror=null; this.src='{{ url_for('static', filename='logo.png') }}'; this.style.height='auto'; this.style.transform='none';">
         </div>
         <div class="driver-info">
-            <h2>{{d.Driver.givenName}}  {{d.Driver.familyName}}</h2>
-            <p>{{d.Constructors[0].name}}</p>
-            <p>{{d.Driver.nationality}}</p>
-        </div>    
+            <h2>{{ d.Driver.givenName }} {{ d.Driver.familyName }}</h2>
+            <p>{{ d.Constructors[0].name if d.Constructors else 'N/A' }}</p>
+            <p>{{ d.Driver.nationality }}</p>
+        </div>
         <div class="driver-stats">
-            <h3>P{{d.position}}</h3>
-            <h3>{{d.points}} pts</h3>
+            <h3>P{{ d.position }}</h3>
+            <h3>{{ d.points }} pts</h3>
         </div>
     </div>
+    {% else %}
+    <p class="fallback-message" style="text-align: center; margin-top: 40px; color: #9ca3af;">Driver standings are currently unavailable.</p>
     {% endfor %}
 </body>
 </html>
