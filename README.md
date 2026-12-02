@@ -99,9 +99,6 @@ http://127.0.0.1:5000
 
 ### Future Updates
 
-\- Driver profile pages
-\- Team standings
-\- Race schedule page
 \- Search functionality
 \- Interactive statistics
 \- Race predictions
