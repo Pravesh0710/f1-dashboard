@@ -140,12 +140,58 @@ def get_teams():
     return FALLBACK_CONSTRUCTORS
 
 
+def get_track_image(race_name, location, country):
+    """Resolve the static track image path for the given race."""
+    location_dir = os.path.join(app.static_folder, 'Location')
+    if not os.path.isdir(location_dir):
+        return 'Location/Belgain.webp'
+
+    # Known filename mappings (including existing filenames/typos)
+    known_aliases = {
+        'abu dhabi': 'abu_dhabi.jpg',
+        'yas marina': 'abu_dhabi.jpg',
+        'united arab emirates': 'abu_dhabi.jpg',
+        'austria': 'austria.jpg',
+        'austrian': 'austria.jpg',
+        'spielberg': 'austria.jpg',
+        'barcelona': 'barcelona.avif',
+        'belgium': 'Belgain.webp',
+        'belgian': 'Belgain.webp',
+        'spa-francorchamps': 'Belgain.webp',
+        'monaco': 'monaco.jpeg',
+        'monte carlo': 'monaco.jpeg',
+    }
+
+    candidates = [
+        (race_name or '').lower(),
+        (location or '').lower(),
+        (country or '').lower(),
+    ]
+
+    files = os.listdir(location_dir)
+    files_lower = {f.lower(): f for f in files}
+
+    for candidate in candidates:
+        for key, filename in known_aliases.items():
+            if key in candidate and filename.lower() in files_lower:
+                return f"Location/{files_lower[filename.lower()]}"
+
+    # Fallback: match any image filename stem against race_name, location, or country
+    for f in files:
+        stem = os.path.splitext(f)[0].lower().replace('_', ' ').replace('-', ' ')
+        if any(stem in c or c in stem for c in candidates if c):
+            return f"Location/{f}"
+
+    return 'Location/Belgain.webp'
+
+
 @app.route("/")
 @cache.cached(timeout=300)
 def home():
     podium = get_podium()
     last_podium, last_race_name = get_last_race_podium()
     race_name, race_date, location, country = get_next_race()
+    track_image = get_track_image(race_name, location, country)
 
     return render_template(
         "main.html",
@@ -155,7 +201,8 @@ def home():
         last_podium=last_podium,
         last_race_name=last_race_name,
         location=location,
-        country=country
+        country=country,
+        track_image=track_image
     )
 
 
