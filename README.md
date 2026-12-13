@@ -4,7 +4,6 @@ A Formula 1 dashboard built using Python, Flask, FastF1, HTML, and CSS that disp
 
 ### 
 
-
 ### Overview
 
 F1 Dashboard v1.0 provides an easy way to view Formula 1 driver rankings and championship points through a responsive web application powered by real-world racing data.
