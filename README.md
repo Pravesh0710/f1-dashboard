@@ -12,7 +12,6 @@ F1 Dashboard v1.0 provides an easy way to view Formula 1 driver rankings and cha
 ### 
 
 
-
 ### Features
 
 * Driver Championship Standings
